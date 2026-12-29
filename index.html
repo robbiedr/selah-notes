@@ -1,0 +1,1494 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#191919" />
+    <title>Selah — Sermon Notes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "system-ui", "sans-serif"],
+              serif: ["Newsreader", "Georgia", "serif"],
+            },
+            colors: {
+              surface: { light: "#FAF9F6", dark: "#191919" },
+              card: { light: "#FFFFFF", dark: "#222222" },
+              accent: "#D4A373",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        font-family: "Inter", system-ui, sans-serif;
+        background-color: #faf9f6;
+        color: #1f1e1c;
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+      html.dark body {
+        background-color: #191919;
+        color: #e8e6e1;
+      }
+      /* Mobile preview frame */
+      body.mobile-preview {
+        background-color: #0d0d0d !important;
+        padding: 20px 0;
+      }
+      body.mobile-preview #app-shell {
+        width: 390px;
+        min-height: 812px;
+        max-height: 812px;
+        border-radius: 36px;
+        border: 8px solid #2a2a2a;
+        overflow-y: auto;
+        overflow-x: hidden;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+        position: relative;
+        background-color: #faf9f6;
+      }
+      html.dark body.mobile-preview #app-shell {
+        background-color: #191919;
+      }
+      body.mobile-preview #bottom-toolbar {
+        position: sticky !important;
+        bottom: 10px !important;
+        left: 0 !important;
+        transform: none !important;
+        width: calc(100% - 16px) !important;
+        margin: 0 auto 10px auto !important;
+      }
+      /* Editor styling */
+      #note-body:empty:before {
+        content: attr(data-placeholder);
+        color: #9ca3af;
+        pointer-events: none;
+      }
+      #note-body h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0.75rem 0 0.35rem;
+      }
+      #note-body h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin: 0.65rem 0 0.3rem;
+      }
+      #note-body h3 {
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin: 0.55rem 0 0.25rem;
+      }
+      #note-body ul {
+        list-style-type: disc;
+        padding-left: 1.4rem;
+        margin: 0.4rem 0;
+      }
+      #note-body ol {
+        list-style-type: decimal;
+        padding-left: 1.4rem;
+        margin: 0.4rem 0;
+      }
+      #note-body p {
+        margin: 0.35rem 0;
+        line-height: 1.65;
+      }
+      .verse-chip {
+        color: #3b82f6;
+        text-decoration: underline;
+        text-decoration-color: rgba(59, 130, 246, 0.45);
+        text-underline-offset: 2px;
+        cursor: pointer;
+        font-weight: 500;
+        user-select: none;
+      }
+      html.dark .verse-chip {
+        color: #60a5fa;
+        text-decoration-color: rgba(96, 165, 250, 0.45);
+      }
+      .scripture-callout {
+        border-left: 3px solid #d4a373;
+        background: rgba(212, 163, 115, 0.08);
+      }
+      html.dark .scripture-callout {
+        background: rgba(212, 163, 115, 0.12);
+      }
+      .slide-extract-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(212, 163, 115, 0.18);
+        color: #b07d4f;
+        cursor: pointer;
+        user-select: none;
+        margin-right: 4px;
+      }
+      html.dark .slide-extract-badge {
+        color: #e2b887;
+      }
+      /* Hide scrollbars nicely */
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      @media print {
+        #top-bar,
+        #bottom-toolbar,
+        #toast,
+        .no-print {
+          display: none !important;
+        }
+        body {
+          background: #fff !important;
+          color: #000 !important;
+        }
+        #app-shell {
+          width: 100% !important;
+          max-width: 100% !important;
+          border: none !important;
+          box-shadow: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex justify-center">
+    <!-- App Shell -->
+    <div
+      id="app-shell"
+      class="w-full max-w-3xl min-h-screen flex flex-col relative"
+    >
+      <!-- Top Bar -->
+      <header
+        id="top-bar"
+        class="sticky top-0 z-30 flex items-center justify-between px-4 py-3 backdrop-blur-md bg-surface-light/85 dark:bg-surface-dark/85 border-b border-black/5 dark:border-white/5"
+      >
+        <div class="flex items-center gap-2">
+          <button
+            onclick="openModal('drawer-modal')"
+            class="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
+            title="My Sermons"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 6h16M4 12h16M4 18h10"
+              />
+            </svg>
+          </button>
+          <span class="font-serif font-medium text-lg tracking-tight"
+            >Selah</span
+          >
+          <span
+            id="save-status"
+            class="text-[11px] text-neutral-400 ml-1 hidden sm:inline"
+            >Saved</span
+          >
+        </div>
+        <div class="flex items-center gap-1">
+          <button
+            onclick="openModal('export-modal')"
+            class="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
+            title="Export & Share"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4m0 0L8 6m4-4v13"
+              />
+            </svg>
+          </button>
+          <button
+            onclick="openModal('settings-modal')"
+            class="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
+            title="Settings"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+              />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+          <button
+            onclick="toggleMobilePreview()"
+            class="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
+            title="Mobile Preview (390×812)"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <rect x="7" y="2" width="10" height="20" rx="2" />
+              <line x1="11" y1="18" x2="13" y2="18" />
+            </svg>
+          </button>
+          <button
+            onclick="toggleTheme()"
+            class="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
+            title="Toggle Dark/Light Mode"
+          >
+            <svg
+              id="theme-icon"
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Editor Area -->
+      <main id="export-area" class="flex-1 px-5 pt-6 pb-32">
+        <!-- Structured Properties Header (Title first, then Series, then Speaker/Date/Passage) -->
+        <div
+          class="mb-6 space-y-2.5 border-b border-black/10 dark:border-white/10 pb-5"
+        >
+          <input
+            id="note-title"
+            type="text"
+            placeholder="Sermon Title"
+            class="w-full bg-transparent text-3xl font-serif font-medium tracking-tight outline-none placeholder:text-neutral-400"
+          />
+          <input
+            id="note-series"
+            type="text"
+            placeholder="Series (e.g., Book of Romans)"
+            class="w-full bg-transparent text-sm font-medium text-accent outline-none placeholder:text-neutral-400/80"
+          />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-xs">
+            <label
+              class="flex items-center gap-2 text-neutral-500 dark:text-neutral-400"
+            >
+              <span class="w-14 shrink-0 font-medium">Speaker</span>
+              <input
+                id="note-speaker"
+                type="text"
+                placeholder="Pastor name"
+                class="flex-1 bg-transparent text-neutral-800 dark:text-neutral-200 outline-none border-b border-transparent focus:border-accent/60 py-0.5"
+              />
+            </label>
+            <label
+              class="flex items-center gap-2 text-neutral-500 dark:text-neutral-400"
+            >
+              <span class="w-14 shrink-0 font-medium">Date</span>
+              <input
+                id="note-date"
+                type="date"
+                class="flex-1 bg-transparent text-neutral-800 dark:text-neutral-200 outline-none border-b border-transparent focus:border-accent/60 py-0.5"
+              />
+            </label>
+            <label
+              class="flex items-center gap-2 text-neutral-500 dark:text-neutral-400"
+            >
+              <span class="w-14 shrink-0 font-medium">Passage</span>
+              <input
+                id="note-passage"
+                type="text"
+                placeholder="e.g., Rom 8:28"
+                class="flex-1 bg-transparent text-neutral-800 dark:text-neutral-200 outline-none border-b border-transparent focus:border-accent/60 py-0.5"
+              />
+            </label>
+          </div>
+        </div>
+
+        <!-- Continuous Single-Page Editor -->
+        <div
+          id="note-body"
+          contenteditable="true"
+          data-placeholder="Start taking sermon notes... Type any verse like Romans 8:28 or Psalm 23:1-3 to link it automatically."
+          class="min-h-[360px] text-[15px] leading-relaxed outline-none"
+        ></div>
+
+        <!-- Footer Attribution -->
+        <footer
+          class="mt-10 pt-4 border-t border-black/5 dark:border-white/5 text-[11px] text-neutral-400 flex items-center justify-between"
+        >
+          <span
+            >Scripture via
+            <a
+              href="https://bible-api.com"
+              target="_blank"
+              class="underline hover:text-accent"
+              >bible-api.com</a
+            >
+            (WEB)</span
+          >
+          <a
+            href="https://www.esv.org"
+            target="_blank"
+            class="underline hover:text-accent"
+            >Read in ESV.org ↗</a
+          >
+        </footer>
+      </main>
+
+      <!-- Bottom Toolbar (Verse & Scan on top, collapsible Formatting underneath) -->
+      <nav
+        id="bottom-toolbar"
+        class="no-print fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-24px)] max-w-md rounded-2xl bg-card-light/95 dark:bg-card-dark/95 border border-black/10 dark:border-white/10 shadow-xl backdrop-blur-md p-2"
+      >
+        <!-- Primary Row -->
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <button
+              onmousedown="event.preventDefault()"
+              onclick="promptAndOpenVerse()"
+              class="shrink-0 whitespace-nowrap flex items-center gap-1 px-3 py-2 rounded-xl bg-accent/20 text-[#9C6635] dark:text-accent text-xs font-semibold hover:bg-accent/30 transition"
+            >
+              <span>+ Verse</span>
+            </button>
+            <button
+              onmousedown="event.preventDefault()"
+              onclick="openModal('ocr-modal')"
+              class="shrink-0 whitespace-nowrap flex items-center gap-1 px-3 py-2 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-semibold hover:bg-black/10 dark:hover:bg-white/15 transition"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              <span>Scan</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button
+              onmousedown="event.preventDefault()"
+              onclick="linkBibleVerses(true)"
+              class="shrink-0 whitespace-nowrap flex items-center gap-1 px-2.5 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-xs font-medium"
+              title="Link Bible Verses"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
+                />
+              </svg>
+              <span class="hidden sm:inline">Link</span>
+            </button>
+            <button
+              id="format-toggle-btn"
+              onmousedown="event.preventDefault()"
+              onclick="toggleFormatRow()"
+              class="shrink-0 whitespace-nowrap flex items-center gap-1 px-2.5 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-xs font-semibold"
+              title="Formatting Tools"
+            >
+              <span>Aa</span>
+              <svg
+                id="format-chevron"
+                class="w-3.5 h-3.5 transition-transform duration-200"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Formatting Row (Collapsed by default) -->
+        <div
+          id="format-row"
+          class="hidden pt-2 mt-2 border-t border-black/5 dark:border-white/10 flex items-center justify-between gap-1 overflow-x-auto no-scrollbar"
+        >
+          <button
+            onmousedown="event.preventDefault()"
+            onclick="formatDoc('formatBlock', 'H1')"
+            class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10"
+            title="Heading 1"
+          >
+            H1
+          </button>
+          <button
+            onmousedown="event.preventDefault()"
+            onclick="formatDoc('formatBlock', 'H2')"
+            class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10"
+            title="Heading 2"
+          >
+            H2
+          </button>
+          <button
+            onmousedown="event.preventDefault()"
+            onclick="formatDoc('formatBlock', 'H3')"
+            class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10"
+            title="Heading 3"
+          >
+            H3
+          </button>
+          <div class="w-px h-4 bg-black/10 dark:bg-white/10 shrink-0"></div>
+          <button
+            onmousedown="event.preventDefault()"
+            onclick="formatDoc('bold')"
+            class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10"
+            title="Bold"
+          >
+            B
+          </button>
+          <button
+            onmousedown="event.preventDefault()"
+            onclick="formatDoc('italic')"
+            class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg text-xs italic font-serif hover:bg-black/5 dark:hover:bg-white/10"
+            title="Italic"
+          >
+            I
+          </button>
+          <button
+            onmousedown="event.preventDefault()"
+            onclick="toggleHighlight()"
+            class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10"
+            title="Highlight"
+          >
+            <span
+              class="px-1 rounded bg-yellow-200/80 dark:bg-accent/40 text-black dark:text-white"
+              >H</span
+            >
+          </button>
+          <div class="w-px h-4 bg-black/10 dark:bg-white/10 shrink-0"></div>
+          <button
+            onmousedown="event.preventDefault()"
+            onclick="formatDoc('insertUnorderedList')"
+            class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center"
+            title="Bullet List"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
+              />
+            </svg>
+          </button>
+          <button
+            onmousedown="event.preventDefault()"
+            onclick="formatDoc('insertOrderedList')"
+            class="shrink-0 whitespace-nowrap px-2 py-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center"
+            title="Numbered List"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"
+              />
+            </svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Toast -->
+    <div
+      id="toast"
+      class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-neutral-900 text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"
+    ></div>
+
+    <!-- My Sermons Drawer Modal -->
+    <div
+      id="drawer-modal"
+      class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex"
+    >
+      <div
+        class="w-80 max-w-[85vw] h-full bg-card-light dark:bg-card-dark p-5 flex flex-col shadow-2xl"
+      >
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-serif text-xl font-medium">My Sermons</h2>
+          <button
+            onclick="closeModal('drawer-modal')"
+            class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            ✕
+          </button>
+        </div>
+        <input
+          id="search-input"
+          type="text"
+          placeholder="Search titles, speakers, verses..."
+          oninput="renderNotesList()"
+          class="w-full px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5 text-sm outline-none mb-3"
+        />
+        <button
+          onclick="createNewNote()"
+          class="w-full py-2.5 rounded-xl bg-accent text-neutral-900 font-semibold text-sm mb-4 hover:opacity-90"
+        >
+          + New Sermon Note
+        </button>
+        <div id="notes-list" class="flex-1 overflow-y-auto space-y-2"></div>
+      </div>
+      <div class="flex-1" onclick="closeModal('drawer-modal')"></div>
+    </div>
+
+    <!-- Verse Lookup Bottom Sheet -->
+    <div
+      id="verse-modal"
+      class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end justify-center p-3"
+    >
+      <div
+        class="w-full max-w-lg rounded-3xl bg-card-light dark:bg-card-dark p-5 shadow-2xl border border-black/10 dark:border-white/10"
+      >
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 id="verse-modal-ref" class="font-serif text-xl font-medium">
+              Romans 8:28
+            </h3>
+            <span class="text-[11px] text-neutral-400"
+              >World English Bible (WEB)</span
+            >
+          </div>
+          <button
+            onclick="closeModal('verse-modal')"
+            class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            ✕
+          </button>
+        </div>
+        <p
+          id="verse-modal-text"
+          class="font-serif text-[15px] leading-relaxed mb-5 max-h-60 overflow-y-auto"
+        ></p>
+        <div class="flex items-center gap-2">
+          <button
+            id="attach-verse-btn"
+            onclick="attachVerseToNote()"
+            class="flex-1 py-2.5 rounded-xl bg-accent text-neutral-900 font-semibold text-sm hover:opacity-90"
+          >
+            Attach to Note
+          </button>
+          <a
+            id="esv-external-link"
+            href="https://www.esv.org"
+            target="_blank"
+            class="px-4 py-2.5 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-semibold hover:bg-black/10 dark:hover:bg-white/15"
+            >ESV.org ↗</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Scan Slide (OCR) Modal -->
+    <div
+      id="ocr-modal"
+      class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+    >
+      <div
+        class="w-full max-w-md rounded-3xl bg-card-light dark:bg-card-dark p-5 shadow-2xl border border-black/10 dark:border-white/10"
+      >
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-serif text-xl font-medium">Scan Slide (OCR)</h3>
+          <button
+            onclick="closeModal('ocr-modal')"
+            class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">
+          Extract text right in your browser using Tesseract.js. Line breaks are
+          automatically cleaned.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <label
+            class="cursor-pointer flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl bg-accent/15 hover:bg-accent/25 text-[#9C6635] dark:text-accent transition"
+          >
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+              />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            <span class="text-xs font-semibold">Take Photo</span>
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              class="hidden"
+              onchange="handleOCRFile(event)"
+            />
+          </label>
+          <label
+            class="cursor-pointer flex flex-col items-center justify-center gap-1.5 p-4 rounded-2xl bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 transition"
+          >
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+            <span class="text-xs font-semibold">Upload Slide</span>
+            <input
+              type="file"
+              accept="image/*"
+              class="hidden"
+              onchange="handleOCRFile(event)"
+            />
+          </label>
+        </div>
+        <div id="ocr-progress-wrap" class="hidden mt-3">
+          <div class="flex justify-between text-[11px] text-neutral-400 mb-1">
+            <span id="ocr-status-text">Recognizing text...</span>
+            <span id="ocr-percent">0%</span>
+          </div>
+          <div
+            class="w-full h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden"
+          >
+            <div
+              id="ocr-progress-bar"
+              class="h-full bg-accent transition-all duration-150"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div
+      id="settings-modal"
+      class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+    >
+      <div
+        class="w-full max-w-md rounded-3xl bg-card-light dark:bg-card-dark p-5 shadow-2xl border border-black/10 dark:border-white/10 space-y-4"
+      >
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-xl font-medium">Settings</h3>
+          <button
+            onclick="closeModal('settings-modal')"
+            class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Sliding Toggle Switch for Retain Slide Images -->
+        <div
+          class="flex items-center justify-between p-3.5 rounded-2xl bg-black/5 dark:bg-white/5"
+        >
+          <div class="pr-3">
+            <div class="text-sm font-semibold">Retain Slide Images</div>
+            <div class="text-xs text-neutral-500 dark:text-neutral-400">
+              Keep compressed slide photos linked to the
+              <code>[Slide Extract]</code> badge
+            </div>
+          </div>
+          <label
+            class="relative inline-flex items-center cursor-pointer shrink-0"
+          >
+            <input
+              id="setting-retain-images"
+              type="checkbox"
+              class="sr-only peer"
+              onchange="toggleRetainImages(this.checked)"
+            />
+            <div
+              class="w-11 h-6 bg-neutral-300 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:bg-accent after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"
+            ></div>
+          </label>
+        </div>
+
+        <!-- Bible Translation Info -->
+        <div
+          class="p-3.5 rounded-2xl bg-black/5 dark:bg-white/5 text-xs space-y-1"
+        >
+          <div class="font-semibold text-sm">Bible Translation</div>
+          <p class="text-neutral-500 dark:text-neutral-400">
+            Using <strong>World English Bible (WEB)</strong> via
+            <code>bible-api.com</code> with automatic offline caching.
+          </p>
+          <p class="text-neutral-400 pt-1">
+            Cached verses: <span id="cache-count">0</span> •
+            <button
+              onclick="clearVerseCache()"
+              class="underline hover:text-accent"
+            >
+              Clear cache
+            </button>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export & Share Modal -->
+    <div
+      id="export-modal"
+      class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-3"
+    >
+      <div
+        class="w-full max-w-md rounded-3xl bg-card-light dark:bg-card-dark p-5 shadow-2xl border border-black/10 dark:border-white/10 space-y-2.5"
+      >
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="font-serif text-xl font-medium">Export & Share</h3>
+          <button
+            onclick="closeModal('export-modal')"
+            class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+          >
+            ✕
+          </button>
+        </div>
+        <button
+          onclick="exportPDF()"
+          class="w-full py-2.5 px-4 rounded-xl bg-black/5 dark:bg-white/10 text-left text-sm font-medium hover:bg-black/10 dark:hover:bg-white/15"
+        >
+          Print / Export as PDF
+        </button>
+        <button
+          onclick="exportPNG()"
+          class="w-full py-2.5 px-4 rounded-xl bg-black/5 dark:bg-white/10 text-left text-sm font-medium hover:bg-black/10 dark:hover:bg-white/15"
+        >
+          Save Summary Card (PNG)
+        </button>
+        <button
+          onclick="copyShareLink()"
+          class="w-full py-2.5 px-4 rounded-xl bg-black/5 dark:bg-white/10 text-left text-sm font-medium hover:bg-black/10 dark:hover:bg-white/15"
+        >
+          Copy View-Only Link (#view=)
+        </button>
+        <button
+          onclick="downloadBackupJSON()"
+          class="w-full py-2.5 px-4 rounded-xl bg-black/5 dark:bg-white/10 text-left text-sm font-medium hover:bg-black/10 dark:hover:bg-white/15"
+        >
+          Download Backup (JSON)
+        </button>
+      </div>
+    </div>
+
+    <!-- Full-Screen Image Lightbox -->
+    <div
+      id="lightbox-modal"
+      class="fixed inset-0 z-50 hidden bg-black/90 flex items-center justify-center p-4"
+      onclick="closeModal('lightbox-modal')"
+    >
+      <button
+        onclick="closeModal('lightbox-modal')"
+        class="absolute top-4 right-4 text-white text-2xl p-2"
+      >
+        ✕
+      </button>
+      <img
+        id="lightbox-img"
+        src=""
+        alt="Retained Slide"
+        class="max-w-full max-h-[88vh] rounded-xl shadow-2xl object-contain"
+        onclick="event.stopPropagation()"
+      />
+    </div>
+
+    <script>
+      // ---------- Dynamic PWA Manifest ----------
+      (function setupPWA() {
+        try {
+          const manifest = {
+            name: "Selah Sermon Notes",
+            short_name: "Selah",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#191919",
+            theme_color: "#191919",
+          };
+          const mBlob = new Blob([JSON.stringify(manifest)], {
+            type: "application/json",
+          });
+          const link = document.createElement("link");
+          link.rel = "manifest";
+          link.href = URL.createObjectURL(mBlob);
+          document.head.appendChild(link);
+        } catch {}
+      })();
+
+      // ---------- IndexedDB (SelahDB) ----------
+      const DB_NAME = "SelahDB";
+      const STORE_NAME = "notes";
+      let dbPromise = null;
+
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return dbPromise;
+      }
+
+      async function dbGetAll() {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+      }
+
+      async function dbPut(note) {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(note);
+          tx.oncomplete = () => resolve();
+        });
+      }
+
+      async function dbDelete(id) {
+        const db = await openDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(id);
+          tx.oncomplete = () => resolve();
+        });
+      }
+
+      // ---------- State ----------
+      let notes = [];
+      let activeNoteId = null;
+      let retainedImages = [];
+      let currentVerseRef = "";
+      let savedRange = null;
+      let isReadOnly = false;
+      let settings = JSON.parse(
+        localStorage.getItem("selah_settings") || '{"retainImages":false}',
+      );
+      let verseCache = JSON.parse(
+        localStorage.getItem("selah_verse_cache") || "{}",
+      );
+
+      const elTitle = document.getElementById("note-title");
+      const elSeries = document.getElementById("note-series");
+      const elSpeaker = document.getElementById("note-speaker");
+      const elDate = document.getElementById("note-date");
+      const elPassage = document.getElementById("note-passage");
+      const elBody = document.getElementById("note-body");
+
+      // ---------- UI Helpers ----------
+      function escapeHtml(str) {
+        return String(str || "").replace(
+          /[&<>"']/g,
+          (m) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[m],
+        );
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.remove("opacity-0");
+        setTimeout(() => t.classList.add("opacity-0"), 2200);
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.remove("hidden");
+        if (id === "drawer-modal") renderNotesList();
+        if (id === "settings-modal") {
+          document.getElementById("setting-retain-images").checked =
+            !!settings.retainImages;
+          document.getElementById("cache-count").textContent =
+            Object.keys(verseCache).length;
+        }
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.add("hidden");
+      }
+
+      function toggleTheme() {
+        document.documentElement.classList.toggle("dark");
+      }
+
+      function toggleMobilePreview() {
+        document.body.classList.toggle("mobile-preview");
+      }
+
+      function toggleFormatRow() {
+        const row = document.getElementById("format-row");
+        const chev = document.getElementById("format-chevron");
+        const isHidden = row.classList.toggle("hidden");
+        chev.style.transform = isHidden ? "rotate(0deg)" : "rotate(180deg)";
+      }
+
+      function toggleRetainImages(checked) {
+        settings.retainImages = checked;
+        localStorage.setItem("selah_settings", JSON.stringify(settings));
+        showToast(
+          checked ? "Slide image retention ON" : "Slide image retention OFF",
+        );
+      }
+
+      function clearVerseCache() {
+        verseCache = {};
+        localStorage.setItem("selah_verse_cache", JSON.stringify(verseCache));
+        document.getElementById("cache-count").textContent = "0";
+        showToast("Verse cache cleared");
+      }
+
+      // ---------- Cursor-Aware Editor Formatting ----------
+      function saveEditorSelection() {
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && elBody.contains(sel.anchorNode)) {
+          savedRange = sel.getRangeAt(0).cloneRange();
+        }
+      }
+
+      function insertNodeAtCursor(node) {
+        if (savedRange && elBody.contains(savedRange.commonAncestorContainer)) {
+          try {
+            const range = savedRange.cloneRange();
+            range.collapse(false);
+            range.insertNode(node);
+            range.setStartAfter(node);
+            range.collapse(true);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            savedRange = range.cloneRange();
+            return;
+          } catch {}
+        }
+        elBody.appendChild(node);
+      }
+
+      function formatDoc(cmd, value = null) {
+        if (isReadOnly) return;
+        document.execCommand(cmd, false, value);
+        elBody.focus();
+        saveNote();
+      }
+
+      function toggleHighlight() {
+        if (isReadOnly) return;
+        const isDark = document.documentElement.classList.contains("dark");
+        const color = isDark ? "rgba(212, 163, 115, 0.35)" : "#FEF08A";
+        document.execCommand("hiliteColor", false, color);
+        elBody.focus();
+        saveNote();
+      }
+
+      // ---------- Smart Bible Verse Linking (bible-api.com WEB) ----------
+      const VERSE_REGEX =
+        /\b((?:[1-3]\s?)?(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|Samuel|Sam|Kings|Kgs|Chronicles|Chron|Ezra|Nehemiah|Neh|Esther|Est|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song of Solomon|Isaiah|Isa|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Jonah|Micah|Mic|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Zech|Malachi|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|Corinthians|Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|Thessalonians|Thess|Timothy|Tim|Titus|Philemon|Hebrews|Heb|James|Jas|Peter|Pet|Jude|Revelation|Rev)\s+\d+:\d+(?:-\d+)?)\b/gi;
+
+      function linkBibleVerses(notify = false) {
+        const walker = document.createTreeWalker(
+          elBody,
+          NodeFilter.SHOW_TEXT,
+          null,
+          false,
+        );
+        const nodes = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          if (
+            n.parentElement &&
+            n.parentElement.closest(".verse-chip, .scripture-callout")
+          )
+            continue;
+          if (VERSE_REGEX.test(n.nodeValue)) nodes.push(n);
+          VERSE_REGEX.lastIndex = 0;
+        }
+        nodes.forEach((textNode) => {
+          const frag = document.createDocumentFragment();
+          const parts = textNode.nodeValue.split(VERSE_REGEX);
+          parts.forEach((part, idx) => {
+            if (idx % 2 === 1) {
+              const span = document.createElement("span");
+              span.className = "verse-chip";
+              span.contentEditable = "false";
+              span.dataset.ref = part;
+              span.textContent = part;
+              frag.appendChild(span);
+              frag.appendChild(document.createTextNode("\u200B"));
+            } else if (part) {
+              frag.appendChild(document.createTextNode(part));
+            }
+          });
+          textNode.replaceWith(frag);
+        });
+        if (notify)
+          showToast(
+            nodes.length
+              ? "Bible verses linked!"
+              : "No new verse references found",
+          );
+        if (!isReadOnly) saveNote();
+      }
+
+      function promptAndOpenVerse() {
+        const ref = prompt(
+          "Enter a Bible verse reference (e.g., John 3:16 or Romans 8:28):",
+          currentVerseRef || "",
+        );
+        if (ref && ref.trim()) openVerseModal(ref.trim());
+      }
+
+      async function openVerseModal(ref) {
+        currentVerseRef = ref;
+        document.getElementById("verse-modal-ref").textContent = ref;
+        document.getElementById("esv-external-link").href =
+          `https://www.esv.org/${encodeURIComponent(ref)}/`;
+        const elText = document.getElementById("verse-modal-text");
+        const attachBtn = document.getElementById("attach-verse-btn");
+        if (attachBtn) attachBtn.classList.toggle("hidden", isReadOnly);
+        elText.textContent = "Loading passage...";
+        openModal("verse-modal");
+
+        const key = ref.toLowerCase();
+        if (verseCache[key]) {
+          elText.textContent = verseCache[key];
+          return;
+        }
+        try {
+          const res = await fetch(
+            `https://bible-api.com/${encodeURIComponent(ref)}?translation=web`,
+          );
+          if (!res.ok) throw new Error("Not found");
+          const data = await res.json();
+          const text = (data.text || "").trim().replace(/\s+/g, " ");
+          if (!text) throw new Error("Empty");
+          verseCache[key] = text;
+          localStorage.setItem("selah_verse_cache", JSON.stringify(verseCache));
+          elText.textContent = text;
+        } catch {
+          elText.textContent =
+            "Could not load verse offline or reference not found. Tap ESV.org ↗ to read online.";
+        }
+      }
+
+      function attachVerseToNote() {
+        if (isReadOnly) return;
+        const ref = currentVerseRef || "Romans 8:28";
+        const text = document.getElementById("verse-modal-text").textContent;
+        const block = document.createElement("blockquote");
+        block.className =
+          "scripture-callout font-serif text-sm leading-relaxed p-3 rounded-xl my-2";
+        block.innerHTML = `<div class="font-sans text-[11px] font-semibold text-accent mb-1">${escapeHtml(ref)} (WEB)</div>${escapeHtml(text)}`;
+        insertNodeAtCursor(block);
+        saveNote();
+        closeModal("verse-modal");
+        showToast(`Attached ${ref}`);
+      }
+
+      // ---------- OCR & Image Compression ----------
+      function cleanOCRText(raw) {
+        return raw
+          .replace(/\r\n/g, "\n")
+          .replace(/-\n(\w)/g, "$1")
+          .split(/\n{2,}/)
+          .map((p) => p.replace(/\n/g, " ").replace(/\s+/g, " ").trim())
+          .filter(Boolean)
+          .join(" ");
+      }
+
+      function compressImageFile(file, maxWidth = 1280, quality = 0.72) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement("canvas");
+              let { width, height } = img;
+              if (width > maxWidth) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              }
+              canvas.width = width;
+              canvas.height = height;
+              canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function handleOCRFile(event) {
+        const file = event.target.files?.[0];
+        if (!file || isReadOnly) return;
+        const wrap = document.getElementById("ocr-progress-wrap");
+        const bar = document.getElementById("ocr-progress-bar");
+        const pct = document.getElementById("ocr-percent");
+        const status = document.getElementById("ocr-status-text");
+        wrap.classList.remove("hidden");
+        bar.style.width = "5%";
+        pct.textContent = "5%";
+
+        try {
+          const result = await Tesseract.recognize(file, "eng", {
+            logger: (m) => {
+              if (m.status === "recognizing text") {
+                const p = Math.round(m.progress * 100);
+                bar.style.width = `${p}%`;
+                pct.textContent = `${p}%`;
+                status.textContent = "Extracting slide text...";
+              }
+            },
+          });
+          const text = cleanOCRText(result.data.text || "");
+          const block = document.createElement("p");
+          if (settings.retainImages) {
+            let dataUrl;
+            try {
+              dataUrl = await compressImageFile(file);
+            } catch {
+              dataUrl = await new Promise((r) => {
+                const fr = new FileReader();
+                fr.onload = () => r(fr.result);
+                fr.readAsDataURL(file);
+              });
+            }
+            const idx = retainedImages.push(dataUrl) - 1;
+            block.innerHTML = `<span class="slide-extract-badge" contenteditable="false" onclick="openLightbox(${idx})">Slide Extract</span> ${escapeHtml(text) || "No readable text detected."}`;
+          } else {
+            block.innerHTML = `<span class="slide-extract-badge" contenteditable="false">Slide Extract</span> ${escapeHtml(text) || "No readable text detected."}`;
+          }
+          insertNodeAtCursor(block);
+          linkBibleVerses();
+          saveNote();
+          closeModal("ocr-modal");
+          showToast(
+            settings.retainImages
+              ? "Slide saved — tap badge to view"
+              : "Slide text extracted",
+          );
+        } catch {
+          showToast("OCR failed — try a clearer photo");
+        } finally {
+          wrap.classList.add("hidden");
+          event.target.value = "";
+        }
+      }
+
+      function openLightbox(idx) {
+        const src = retainedImages[idx];
+        if (!src) return;
+        document.getElementById("lightbox-img").src = src;
+        openModal("lightbox-modal");
+      }
+
+      // ---------- Notes CRUD ----------
+      async function saveNote() {
+        if (!activeNoteId || isReadOnly) return;
+        const note = {
+          id: activeNoteId,
+          title: elTitle.value,
+          series: elSeries.value,
+          speaker: elSpeaker.value,
+          date: elDate.value,
+          passage: elPassage.value,
+          body: elBody.innerHTML,
+          retainedImages,
+          updatedAt: Date.now(),
+        };
+        const i = notes.findIndex((n) => n.id === activeNoteId);
+        if (i >= 0) notes[i] = note;
+        else notes.unshift(note);
+        await dbPut(note);
+        document.getElementById("save-status").textContent = "Saved";
+      }
+
+      function applyNote(note) {
+        activeNoteId = note.id;
+        elTitle.value = note.title || "";
+        elSeries.value = note.series || "";
+        elSpeaker.value = note.speaker || "";
+        elDate.value = note.date || new Date().toISOString().slice(0, 10);
+        elPassage.value = note.passage || "";
+        elBody.innerHTML = note.body || "";
+        retainedImages = note.retainedImages || [];
+      }
+
+      async function createNewNote() {
+        if (isReadOnly) return;
+        const note = {
+          id: "note_" + Date.now(),
+          title: "",
+          series: "",
+          speaker: "",
+          date: new Date().toISOString().slice(0, 10),
+          passage: "",
+          body: "",
+          retainedImages: [],
+          updatedAt: Date.now(),
+        };
+        notes.unshift(note);
+        await dbPut(note);
+        applyNote(note);
+        closeModal("drawer-modal");
+        elTitle.focus();
+      }
+
+      function renderNotesList() {
+        const q = (
+          document.getElementById("search-input").value || ""
+        ).toLowerCase();
+        const list = document.getElementById("notes-list");
+        list.innerHTML = "";
+        notes
+          .filter((n) =>
+            (n.title + n.series + n.speaker + n.passage + n.body)
+              .toLowerCase()
+              .includes(q),
+          )
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+          .forEach((n) => {
+            const div = document.createElement("div");
+            div.className = `p-3 rounded-xl cursor-pointer flex items-start justify-between gap-2 ${n.id === activeNoteId ? "bg-accent/20" : "hover:bg-black/5 dark:hover:bg-white/5"}`;
+            div.innerHTML = `
+            <div class="min-w-0 flex-1" onclick="applyNote(notes.find(x=>x.id==='${n.id}')); closeModal('drawer-modal');">
+              <div class="text-sm font-semibold truncate">${escapeHtml(n.title) || "Untitled Sermon"}</div>
+              <div class="text-[11px] text-neutral-400 truncate">${escapeHtml(n.date) || ""} ${n.speaker ? "• " + escapeHtml(n.speaker) : ""}</div>
+            </div>
+            <button onclick="event.stopPropagation(); deleteNote('${n.id}')" class="text-xs text-neutral-400 hover:text-red-500 p-1">✕</button>
+          `;
+            list.appendChild(div);
+          });
+      }
+
+      async function deleteNote(id) {
+        if (isReadOnly) return;
+        await dbDelete(id);
+        notes = notes.filter((n) => n.id !== id);
+        if (activeNoteId === id) {
+          if (notes.length) applyNote(notes[0]);
+          else await createNewNote();
+        }
+        renderNotesList();
+      }
+
+      // ---------- Exports ----------
+      function exportPDF() {
+        closeModal("export-modal");
+        window.print();
+      }
+
+      async function exportPNG() {
+        closeModal("export-modal");
+        showToast("Generating PNG...");
+        const canvas = await html2canvas(
+          document.getElementById("export-area"),
+          {
+            backgroundColor: document.documentElement.classList.contains("dark")
+              ? "#191919"
+              : "#FAF9F6",
+            scale: 2,
+          },
+        );
+        const a = document.createElement("a");
+        a.download = `${(elTitle.value || "sermon-note").replace(/\s+/g, "-")}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      }
+
+      function copyShareLink() {
+        const payload = {
+          title: elTitle.value,
+          series: elSeries.value,
+          speaker: elSpeaker.value,
+          date: elDate.value,
+          passage: elPassage.value,
+          body: elBody.innerHTML,
+        };
+        const encoded = LZString.compressToEncodedURIComponent(
+          JSON.stringify(payload),
+        );
+        const url = `${location.origin}${location.pathname}#view=${encoded}`;
+        navigator.clipboard?.writeText(url);
+        closeModal("export-modal");
+        showToast("Share link copied!");
+      }
+
+      function downloadBackupJSON() {
+        const blob = new Blob([JSON.stringify(notes, null, 2)], {
+          type: "application/json",
+        });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `selah-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        closeModal("export-modal");
+      }
+
+      // ---------- Init & Event Binding ----------
+      function setReadOnlyMode(enabled) {
+        isReadOnly = enabled;
+        [elTitle, elSeries, elSpeaker, elDate, elPassage].forEach(
+          (el) => (el.readOnly = enabled),
+        );
+        elBody.contentEditable = enabled ? "false" : "true";
+        const toolbar = document.getElementById("bottom-toolbar");
+        if (toolbar) toolbar.classList.toggle("hidden", enabled);
+        const status = document.getElementById("save-status");
+        if (status) status.textContent = enabled ? "View Only" : "Saved";
+      }
+
+      function bindEvents() {
+        [elTitle, elSeries, elSpeaker, elDate, elPassage, elBody].forEach(
+          (el) => {
+            el.addEventListener("input", () => {
+              if (isReadOnly) return;
+              document.getElementById("save-status").textContent = "Saving...";
+              saveNote();
+            });
+          },
+        );
+        elBody.addEventListener("keyup", saveEditorSelection);
+        elBody.addEventListener("mouseup", saveEditorSelection);
+        elBody.addEventListener("touchend", saveEditorSelection);
+        elBody.addEventListener("blur", () => linkBibleVerses(false));
+        elBody.addEventListener("click", (e) => {
+          const chip = e.target.closest(".verse-chip");
+          if (chip) openVerseModal(chip.dataset.ref || chip.textContent);
+        });
+      }
+
+      async function init() {
+        bindEvents();
+        if (location.hash.startsWith("#view=")) {
+          try {
+            const data = JSON.parse(
+              LZString.decompressFromEncodedURIComponent(
+                location.hash.slice(6),
+              ),
+            );
+            applyNote({ id: "shared", ...data });
+            setReadOnlyMode(true);
+            return;
+          } catch {}
+        }
+        notes = await dbGetAll();
+        if (!notes.length) {
+          await createNewNote();
+          elTitle.value = "Walking in Grace";
+          elSeries.value = "Book of Romans";
+          elSpeaker.value = "Pastor John";
+          elPassage.value = "Romans 8:28";
+          elBody.innerHTML = `<p>Welcome to <strong>Selah</strong>! Tap <span class="verse-chip" contenteditable="false" data-ref="Romans 8:28">Romans 8:28</span>&#8203; to preview a live verse from bible-api.com, or tap <strong>Scan</strong> below to extract text from a sermon slide.</p>`;
+          saveNote();
+        } else {
+          notes.sort((a, b) => b.updatedAt - a.updatedAt);
+          applyNote(notes[0]);
+        }
+      }
+
+      init();
+    </script>
+  </body>
+</html>
